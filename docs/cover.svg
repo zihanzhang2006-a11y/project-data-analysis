@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 330" role="img" aria-label="Project Data Analysis. A paired test on eight complete observations.">
+<defs><pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#447274" opacity=".34"/></pattern></defs>
+<rect width="1120" height="330" rx="22" fill="#0b2531"/>
+<path d="M595 0H1100Q1120 0 1120 20V310Q1120 330 1100 330H595Z" fill="url(#dots)"/>
+<g font-family="Inter,Segoe UI,Arial,sans-serif" fill="#f5f7ec">
+<g fill="#77e6c7" font-size="15" font-weight="bold" letter-spacing="3"><text x="54" y="58">RESEARCH TOOLS   /   v2.4</text></g>
+<text x="52" y="142" font-size="64" font-weight="700" letter-spacing="-2">Project Data</text>
+<text x="52" y="208" font-size="64" font-weight="700" letter-spacing="-2">Analysis<tspan fill="#77e6c7">.</tspan></text>
+<text x="55" y="275" font-size="21" fill="#c7dce1">Codex Skill   ·   Stata   /   SPSS   /   Python</text>
+<g font-size="15" fill="#b6cfd6" text-anchor="middle"><text x="697" y="282">PRE</text><text x="938" y="282">POST</text></g>
+<path d="M697 50V249M938 50V249" stroke="#608190" stroke-dasharray="4 5"/>
+<g stroke="#77e6c7" stroke-width="2" opacity=".77" fill="none">
+<path d="M697 222L938 168M697 204L938 186M697 240L938 204M697 168L938 168M697 150L938 114M697 168L938 114M697 222L938 204M697 132L938 60"/>
+</g>
+<g fill="#77e6c7">
+<circle cx="697" cy="222" r="4"/><circle cx="697" cy="204" r="4"/><circle cx="697" cy="240" r="4"/><circle cx="697" cy="168" r="4"/><circle cx="697" cy="150" r="4"/><circle cx="697" cy="132" r="4"/>
+<circle cx="938" cy="168" r="4"/><circle cx="938" cy="186" r="4"/><circle cx="938" cy="204" r="4"/><circle cx="938" cy="114" r="4"/><circle cx="938" cy="60" r="4"/></g>
+<path d="M697 188.25L938 152.25" stroke="#ffbe77" stroke-width="5"/><circle cx="697" cy="188.25" r="6" fill="#ffbe77"/><circle cx="938" cy="152.25" r="6" fill="#ffbe77"/>
+<text x="961" y="158" font-size="24" fill="#ffbe77" font-weight="bold">+2.00</text><text x="818" y="312" text-anchor="middle" font-size="13" fill="#b6cfd6">8 complete pairs · synthetic example</text></g></svg>

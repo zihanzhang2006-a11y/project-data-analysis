@@ -1,0 +1,66 @@
+# 安装与配置 · Setup
+
+[中文主页](../README.md) · [English](../README.en.md) · [示例](../examples/README.md)
+
+## 1　安装到 Codex / Install the skill
+
+克隆后确认目录内直接包含 SKILL.md。自定义 CODEX_HOME 时使用它下面的 skills 目录。下载 ZIP 后手工安装也可以，解压并将目录改名为 project-data-analysis。不要把项目问卷放在技能目录内。
+
+macOS / Linux
+
+```bash
+git clone https://github.com/zihanzhang2006-a11y/project-data-analysis.git ~/.codex/skills/project-data-analysis
+cd ~/.codex/skills/project-data-analysis
+```
+
+Windows PowerShell
+
+```powershell
+git clone https://github.com/zihanzhang2006-a11y/project-data-analysis.git "$HOME\.codex\skills\project-data-analysis"
+Set-Location "$HOME\.codex\skills\project-data-analysis"
+```
+
+Open a session that can discover the skill. Try the planning prompt in the [English guide](../README.en.md). For a custom CODEX_HOME, use its skills directory. A ZIP install should place SKILL.md directly inside project-data-analysis.
+
+## 2　可选 Python 环境 / Optional Python environment
+
+Use Python 3.11+. Run these commands in the repository root. The demo reads only examples/paired.csv.
+
+macOS / Linux
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python scripts/environment.py
+.venv/bin/python examples/demo.py
+```
+
+Windows PowerShell
+
+```powershell
+py -3.11 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe scripts/environment.py
+.venv\Scripts\python.exe examples/demo.py
+```
+
+自检只检查当前 Python 和本地服务配置。仅跑示例时，没有 mcp、Stata 和 SPSS 也可以。遇到版本冲突先检查运行脚本与安装依赖的 Python 是否来自同一环境。
+
+## 3　原生软件 / Native execution
+
+1. 按需安装并验证已授权的 Stata 或 IBM SPSS Statistics。先在软件里运行 [Stata 示例](../examples/paired.do) 或 [SPSS 示例](../examples/paired.sps)。
+2. 按 [Stata 服务](https://github.com/tmonk/mcp-stata) 或 [SPSS 服务](https://github.com/chengamki-tech/ibm-spss-assistant) 各自的说明配置本机接口。使用客户端已提供的工具时优先直连。
+3. 使用本包的 run_native.py 时，另在执行它的解释器中运行 `python -m pip install "mcp>=1.12,<2"`。配置可信 stdio 服务名 stata 或 spss。脚本接受 --config 指定其他配置路径。不要提交私人配置。
+4. 新建工作目录，检查语法中的位置、文件名及输出目标。先试合成数据，再使用经授权的工作副本。读 [执行说明](../references/run.md) 了解输出检查、分段执行和失败处理。部分 SPSS 版本可能需要手动指定自带 Python 和动态库路径。
+
+Use your own licensed software. Test the paired example in the native app first. Follow the upstream bridge instructions for your platform. The optional run_native.py client expects trusted local stdio services named stata or spss and the Python mcp package. Discovery does not verify a license. Inspect paths and commands before running syntax.
+
+## 4　独立工具 / Standalone utilities
+
+```bash
+python scripts/project.py init work/study
+python scripts/project.py seal work/study
+python scripts/project.py verify work/study
+```
+
+Only seal after filling in the templates. Use a new project directory for a new version. The manifest checks file integrity, not analytical validity. Never commit private research records or unredacted output.

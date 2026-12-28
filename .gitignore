@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.env*
+*.toml
+*.log
+*.sav
+*.dta
+*.xlsx
+*.csv
+!examples/paired.csv
+*.json
+*.html
+work/
+outputs/
+demo-output/
