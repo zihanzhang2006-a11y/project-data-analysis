@@ -24,6 +24,19 @@
 
 The scripts use the same synthetic CSV. Set the working directory to the repository root or use the absolute CSV path. The difference in printed p-values is display precision. The interval is approximately [0.9054, 3.0946].
 
+## 原生自检 / Native checks
+
+已配置对应的本机 stdio 服务时，用装有 `mcp` 的 Python 从仓库根目录运行其中一条。每次指定一个全新的目录。脚本只复制本例的九行合成数据，分别保留语法和 `native.txt`，再从原生输出核对配对数、差值、标准差、标准误、区间、t、自由度与双侧 p。
+
+```sh
+python examples/native_demo.py stata demo-output/stata
+python examples/native_demo.py spss demo-output/spss
+```
+
+支持 `--config` 指定可信的本地配置。Stata 服务需能使用示例工作目录。自动读表按英文表头与小数点设计，其他输出语言或表格布局须检查原始日志，不能只凭脚本退出状态判断统计结果。不要公开含本机路径的日志。
+
+Use a Python interpreter with the MCP client and a configured local service for the selected engine. Each run requires a new destination. The checks expect English tables and decimal points. Review the native log if your locale or table format differs.
+
 ## 再试两个问题
 
 - 如果没有能对应到人的编号，只剩下两次测验的平均分，能不能复原每个人的进步幅度？

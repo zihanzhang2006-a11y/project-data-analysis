@@ -1,27 +1,75 @@
 """Explicit opt-in backup for cleaned numeric data, one independent sample."""
 import argparse
+import csv
 import json
+import math
 import platform
 import datetime
 import warnings
+from itertools import permutations
 from pathlib import Path
+from zipfile import BadZipFile
+
+def table(rows):
+    """Validate before pandas can rename headers or infer an index."""
+    import pandas as pd
+    header=next(rows,None)
+    if not header or any(not isinstance(key,str) or not key.strip() for key in header):
+        raise ValueError('首行必须是完整的非空文本表头')
+    if len({key.strip() for key in header})!=len(header):
+        raise ValueError('表头重复，请核对变量名')
+    def records():
+        for rowno,row in enumerate(rows,2):
+            if len(row)!=len(header):
+                raise ValueError(f'第 {rowno} 条记录列数与表头不同')
+            yield [None if cell=='' else cell for cell in row]
+    # Keep text identifiers intact until numerical columns have been selected.
+    return pd.DataFrame(records(),columns=header,dtype=object)
 
 def read(path,sheet):
     import pandas as pd
     ext=path.suffix.lower()
+    if sheet is not None and ext!='.xlsx':
+        raise ValueError('--sheet 只适用于 XLSX')
     if ext=='.csv':
-        return pd.read_csv(path,encoding='utf-8-sig',keep_default_na=False,na_values=[''])
+        with path.open(encoding='utf-8-sig',newline='') as stream:
+            return table(csv.reader(stream,strict=True))
     if ext=='.xlsx':
-        with pd.ExcelFile(path,engine='openpyxl') as f:
-            if sheet is None and len(f.sheet_names)!=1:
+        from openpyxl import load_workbook
+        book=load_workbook(path,read_only=True,data_only=False)
+        try:
+            if sheet is None and len(book.worksheets)!=1:
                 raise ValueError('多个工作表，必须用 --sheet 指定表名')
-            return f.parse(sheet_name=sheet or f.sheet_names[0],keep_default_na=False,na_values=[''])
+            ws=book[sheet] if sheet is not None else book.worksheets[0]
+            def rows():
+                for row in ws.iter_rows():
+                    for cell in row:
+                        if cell.data_type in ('e','f'):
+                            raise ValueError(f'{ws.title}!{cell.coordinate} 有错误或公式，请核对后在副本中粘贴为值')
+                    yield [cell.value for cell in row]
+            frame=table(rows())
+            frame.attrs['sheet']=ws.title
+            return frame
+        finally:
+            book.close()
     if ext=='.dta':
         return pd.read_stata(path,convert_categoricals=False)
     if ext=='.sav':
         import pyreadstat
         return pyreadstat.read_sav(str(path),apply_value_formats=False,user_missing=False)[0]
     raise ValueError('支持清洗后的 CSV、XLSX、SAV、DTA')
+
+def exact_spearman_p(y,x):
+    """Count both tails by |rho|, including all index permutations with ties."""
+    from scipy.stats import rankdata
+    # Doubled centred midranks are integers. The denominator is permutation invariant.
+    def scores(v):
+        return (2*rankdata(v)-len(v)-1).astype(int).tolist()
+    a,b=scores(y),scores(x)
+    def score(order):
+        return abs(sum(i*j for i,j in zip(a,order)))
+    observed=score(b)
+    return sum(score(p)>=observed for p in permutations(b))/math.factorial(len(b))
 
 def analyze(args):
     import pandas as pd
@@ -42,8 +90,10 @@ def analyze(args):
         raise ValueError('回归至少需要一个自变量')
     if args.method=='paired' and not args.id:
         raise ValueError('配对分析必须用 --id 标识同一个体，宽格式每人一行')
-    if args.id and (args.id in cols or frame[args.id].isna().any() or not frame[args.id].is_unique):
-        raise ValueError('检查 ID 的重复、缺失或误入分析变量')
+    if args.id:
+        ids=frame[args.id].astype('string').str.strip()
+        if args.id in cols or ids.isna().any() or ids.eq('').any() or not ids.is_unique:
+            raise ValueError('检查 ID 的重复、缺失或误入分析变量')
     for col in cols:
         v=frame[col]
         if (v.dtype.kind in "mM" or
@@ -57,15 +107,16 @@ def analyze(args):
     result=dict(engine='Python',versions=dict(python=platform.python_version(),pandas=pd.__version__,
                 scipy=scipy.__version__,statsmodels=statsmodels.__version__,numpy=np.__version__),
                 method=args.method,columns=cols,N_input=len(frame),N=n,excluded=len(frame)-n,
-                missing=frame.isna().sum().to_dict(),sheet=args.sheet,id=args.id)
+                missing=frame.isna().sum().to_dict(),sheet=frame.attrs.get('sheet',args.sheet),id=args.id)
     y=complete[args.y]
     if args.method=='describe':
         result['summary']=y.describe().to_dict()
     elif args.method=='paired':
         x=complete[args.x[0]]
         diff=y-x
-        if diff.std()==0:
-            raise ValueError('配对差值无变异，不能进行 t 检验')
+        tolerance=2*np.finfo(float).eps*(x.abs()+y.abs())
+        if (diff-tolerance).max()<=(diff+tolerance).min() or diff.std()==0:
+            raise ValueError('配对差值无变异或仅有舍入误差，不能进行 t 检验')
         test=stats.ttest_rel(y,x)
         result.update(direction='y - x',mean_difference=diff.mean(),t=test.statistic,df=n-1,
                       p=test.pvalue,CI95=list(test.confidence_interval()))
@@ -74,8 +125,13 @@ def analyze(args):
             raise ValueError('样本或变异不足')
         test=(stats.pearsonr if args.method=='pearson' else stats.spearmanr)(y,complete[args.x[0]])
         result.update(correlation=test.statistic,p=test.pvalue)
-        if args.method=='spearman':
+        if args.method=='spearman' and n<=8:
+            result.update(p=exact_spearman_p(y,complete[args.x[0]]),
+                          note='双侧精确排列 p 值，按秩相关系数绝对值计数，保留并列秩')
+        elif args.method=='spearman':
             result['note']='渐近 p 值，小样本或大量并列时先复核推断方法'
+            if test.pvalue==0:
+                warnings.warn('Spearman 渐近 p 值为数值零，引用前须复核推断方法')
     else:
         if y.nunique()<3 or 'const' in args.x:
             raise ValueError('请核查结局尺度或保留名称 const')
@@ -119,5 +175,5 @@ if __name__=='__main__':
         if notes:
             raise SystemExit('存在警告，暂停引用，见 '+str(args.output))
         print('Python 已计算，待核验',args.output)
-    except (ValueError,OSError,ImportError,KeyError,ArithmeticError) as exc:
+    except (ValueError,OSError,ImportError,KeyError,ArithmeticError,csv.Error,BadZipFile) as exc:
         raise SystemExit('未通过，请检查数据和依赖 '+str(exc))

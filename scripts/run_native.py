@@ -4,6 +4,7 @@ sys.dont_write_bytecode=True
 import argparse
 import asyncio
 import json
+import math
 from pathlib import Path
 from audit import audit, validate
 from environment import native
@@ -11,7 +12,11 @@ from environment import native
 def decode_stata(raw):
     res=json.loads(raw)
     data=res.get('data') or {}
-    if not res.get('success') or data.get('rc')!=0 or not str(data.get('stdout') or '').strip():
+    error=res.get('error')
+    if isinstance(error,dict) and 'outside the allowed' in str(error.get('message','')).lower():
+        raise ValueError('Stata 路径超出允许范围。在已授权的项目工作目录中使用数据副本，检查服务 cwd 和语法路径')
+    if (res.get('success') is not True or error or type(data.get('rc')) is not int
+            or data['rc']!=0 or not isinstance(data.get('stdout'),str) or not data['stdout'].strip()):
         raise ValueError('Stata 未产生可核验结果，检查原始返回')
     text=data['stdout']
     for source in (res,data):
@@ -68,13 +73,17 @@ def main(args):
     if args.source.suffix.lower()!=dict(stata='.do',spss='.sps')[args.engine]:
         raise ValueError('语法文件扩展名与软件不符')
     code=args.source.read_text(encoding='utf-8-sig')
-    if not code.strip() or args.timeout<=0:
+    if not code.strip() or not math.isfinite(args.timeout) or args.timeout<=0:
         raise ValueError('检查输入内容和超时时间')
     if args.log.exists() or args.log.is_symlink() or not args.log.parent.is_dir():
         raise ValueError('日志已存在或目录无效。请给出新路径，尚未执行')
     if args.engine=='stata':
         split_models(code)
     cfg=native(args.engine,args.config)
+    # Test the directory before submitting commands with potential side effects.
+    from tempfile import TemporaryFile
+    with TemporaryFile(dir=args.log.parent):
+        pass
     record={'text':''}
     try:
         asyncio.run(asyncio.wait_for(execute(args,code,cfg,record),timeout=args.timeout))

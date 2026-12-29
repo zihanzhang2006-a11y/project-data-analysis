@@ -4,8 +4,19 @@ import re
 from pathlib import Path
 
 FLAGS = re.I | re.M
-HARD = r'^[ \t]*(?:r\([1-9]\d*\);|(?:>[ \t]*)?(?:error #|错误号|错误 #)[^\r\n]*)|statistics cannot be computed|cannot be estimated|no valid cases|no observations|无法计算统计|没有有效个案|无法进行估计|无法计算统计量|无有效个案|无法计算该统计量'
-REVIEW = r'^[ \t]*(?:(?:>[ \t]*)?warnings?|(?:>[ \t]*)?警告|警示)[ \t]*(?:(?:[:：#＃]|号)[^\r\n]*)?\r?$|(?:did not|failed to|not) converg\w*|未收敛|不收敛|omitted (?:because|due to)|\(omitted\)|因共线性|被省略|perfect prediction|perfectly predict|truncated|被截断|singular matrix|奇异矩阵|not positive definite|complete separation|完全分离'
+HARD = (
+    r'^\s*(?:>\s*)?(?:r\([1-9]\d*\);|(?:errors?|错误)\s*(?:[:：#＃号]|\d+\s*[:：]|$)|>\s*(?:errors?|错误)\s*\d)'
+    r'|statistics cannot be computed|cannot be estimated|no valid cases|no (?:valid )?observations'
+    r'|无法计算统计|没有有效个案|无法进行估计|无有效个案|无法计算该统计量'
+)
+REVIEW = (
+    r'^\s*(?:>\s*)?(?:warnings?\b|警告|警示)'
+    r'|(?:did not|failed to|not) converg\w*|convergence (?:not (?:achieved|attained|reached)|failed)'
+    r'|未能?收敛|不收敛|omitted (?:because|due to)|\(omitted\)|因共线性|被省略'
+    r'|perfect prediction|perfectly predict|truncated|被截断|singular matrix|奇异矩阵'
+    r'|not positive definite|complete separation|完全分离'
+)
+ALERT = re.compile(HARD + '|' + REVIEW, FLAGS)
 
 def validate(required):
     if not required:
@@ -19,15 +30,16 @@ def validate(required):
 
 def audit(text, required):
     validate(required)
+    text = text.lstrip('\ufeff').replace('\r\n', '\n').replace('\r', '\n')
     issues = []
     if not text.strip():
         issues.append('没有统计输出')
     seen = set()
-    for pattern in (HARD, REVIEW):
-        for m in re.finditer(pattern, text, FLAGS):
-            line = text[text.rfind('\n', 0, m.start())+1:].split('\n', 1)[0].strip()
+    for number, raw in enumerate(text.splitlines(), 1):
+        if ALERT.search(raw):
+            line = raw.strip()
             if line.casefold() not in seen:
-                issues.append(f'第 {text.count(chr(10),0,m.start())+1} 行需检查 {line}')
+                issues.append(f'第 {number} 行需检查 {line}')
                 seen.add(line.casefold())
     for pattern in required:
         if not re.search(pattern, text, FLAGS):

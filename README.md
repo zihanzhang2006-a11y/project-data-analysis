@@ -47,6 +47,7 @@
 
 ```bash
 git clone https://github.com/zihanzhang2006-a11y/project-data-analysis.git ~/.codex/skills/project-data-analysis
+cd ~/.codex/skills/project-data-analysis
 ```
 
 在能发现该技能的新对话中，复制下面一段即可体验方案设计。此步无须安装统计软件。
@@ -70,6 +71,14 @@ python examples/demo.py
 ```
 
 看到 `PASS — 9 records / 8 pairs / +2.00 points` 就表示示例的样本数、均值差、检验量和区间通过校验。完整对话工作流需要支持该技能的代理。原生 Stata / SPSS 另需安装、授权和执行接口。
+
+### 2.4.1 版新增的检查
+
+- **读表前先查列数。** CSV 行宽和表头不一致时指出记录位置。重复表头、空白编号与 Excel 公式错误需要先核实。
+- **复核小样本推断。** Python 在 3–8 对观测的 Spearman 分析中枚举全部排列。只有 3 对且排名完全相同时，双侧 p 为 1/3。
+- **让数字和结论对得上。** 对照旧报告时标出精度不足的值。多方案比较会拦截与单项 95% 区间矛盾的双侧 p 值。
+
+安装 Python 依赖后，运行 `python -m unittest discover -s tests -v` 复查[合成测试](tests)。已配置原生软件的用户可以运行[原生自检](examples/README.md)，核对样本、估计和区间。
 
 ## 研究过程中，它能替你检查什么？
 
@@ -103,7 +112,7 @@ python examples/demo.py
 
 脚本按需调用。缺少可选子技能时使用仓库内置指南，软件切换需要用户同意。复杂抽样、面板数据、因果推断等需要针对具体设计验证。请先读[执行说明](references/run.md)。
 
-## V2.4 的教学功能
+## 关键结果的教学附页
 
 在完整工作流中，助手在分析前标记关键检验。遇到未达阈值的关键结果，常规报告保留真实估计。适合的双侧 t 检验还能单独生成交互式假设演示，观察标准误不变时置信区间如何移动。
 

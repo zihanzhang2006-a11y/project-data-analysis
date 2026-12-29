@@ -1,10 +1,30 @@
 """Create, seal or verify a local project. No raw data copied."""
-import argparse, hashlib, json
+import argparse, hashlib, json, re
 from pathlib import Path
 folders = "01_原始材料 02_原始数据 03_质量检查 04_方案与问答 05_清洗数据 06_变量构建 07_分析代码 08_统计输出 09_表图 10_研究报告 11_答辩汇报".split()
 def fingerprint(path):
     with path.open('rb') as f:
         return hashlib.file_digest(f,'sha256').hexdigest()
+
+def unique_fields(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError('清单含有重复字段')
+    return result
+
+def read_manifest(index):
+    try:
+        manifest = json.loads(index.read_text(encoding='utf-8-sig'), object_pairs_hook=unique_fields)
+        hashes = manifest['sha256']
+        if not isinstance(hashes, dict):
+            raise ValueError
+        for name, digest in hashes.items():
+            if not name or not isinstance(digest, str) or not re.fullmatch('[a-f0-9]{64}', digest):
+                raise ValueError
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError('清单格式损坏，无法验证，请找回原清单') from exc
+    return hashes
+
 def snapshot(root):
     files={}
     for p in sorted(root.rglob('*')):
@@ -39,16 +59,17 @@ if __name__=='__main__':
         if cmd.action=='seal' and index.exists():
             raise SystemExit('已有清单，拒绝覆盖。请用 verify 或建立新版本。')
         if not all((root/d).is_dir() for d in folders): raise SystemExit('目录不完整')
-        files=snapshot(root)
+        try:
+            if cmd.action=='verify':
+                old=read_manifest(index)
+            files=snapshot(root)
+        except (ValueError, OSError) as exc:
+            raise SystemExit(str(exc))
         if cmd.action=='seal':
             with index.open('x',encoding='utf8') as f:
-                json.dump(dict(skill='2.4',sha256=files),f,ensure_ascii=False,indent=2)
+                json.dump(dict(skill='2.4.1',sha256=files),f,ensure_ascii=False,indent=2)
         else:
-            try:
-                old=json.loads(index.read_text(encoding='utf8'))['sha256']
-                if not isinstance(old,dict): raise TypeError
-            except (ValueError,KeyError,TypeError):
-                raise SystemExit('清单格式损坏，无法验证，请找回原清单')
-            changed=sorted(k for k in set(old)|set(files) if old.get(k)!=files.get(k))
-            if changed: raise SystemExit('变更或缺失 '+str(changed))
+            changed=old.keys() ^ files.keys()
+            changed.update(k for k in old.keys() & files.keys() if old[k]!=files[k])
+            if changed: raise SystemExit('新增、变更或缺失 '+str(sorted(changed)))
             print('Verified',len(files),'files')

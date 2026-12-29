@@ -20,6 +20,7 @@ Clone the repository into your skill directory. Use a new session that can disco
 
 ```bash
 git clone https://github.com/zihanzhang2006-a11y/project-data-analysis.git ~/.codex/skills/project-data-analysis
+cd ~/.codex/skills/project-data-analysis
 ```
 
 > Use $project-data-analysis. I have a survey on service need, use and satisfaction. Which households reported a need but did not use the service? Start with the denominator and skip logic. Ask short multiple-choice questions only where the materials leave a consequential decision open. Give me a plan in English before running anything.
@@ -36,6 +37,12 @@ python examples/demo.py
 ```
 
 The demo checks the sample count, mean change, test statistic, interval and p-value. Compare it with the [Stata](examples/paired.do) and [SPSS](examples/paired.sps) syntax. Native execution requires your own licensed installation. Optional bridges include [mcp-stata](https://github.com/tmonk/mcp-stata) and [IBM SPSS Assistant](https://github.com/chengamki-tech/ibm-spss-assistant).
+
+### Verify the installation
+
+Run `python -m unittest discover -s tests -v` with the Python dependencies installed. The [tests](tests) use synthetic inputs and require no commercial software. See the [native checks](examples/README.md) for a separate Stata or SPSS run.
+
+Version 2.4.1 checks row widths, duplicate headers, report precision and conflicting test results. The Python runner uses exact two-sided permutation p-values for Spearman correlations with 3–8 complete pairs.
 
 ## What the skill does
 

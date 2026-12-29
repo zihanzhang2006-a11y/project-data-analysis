@@ -14,7 +14,9 @@ def scenario(b,se,df,alpha=.05,target=.04):
     base=row(b)
     simulated=sign*se*t.isf(target/2,df) if base['p']>=alpha else b
     demo=row(simulated)
-    if not all(math.isfinite(x) for x in [bound,simulated,base['p'],demo['p']]) or demo['p']>=alpha:
+    numbers=[bound,simulated,simulated-b,base['t'],demo['t'],*base['ci'],*demo['ci']]
+    if (not all(map(math.isfinite,numbers)) or not 0<base['p']<=1
+            or not 0<demo['p']<alpha or bound<=0):
         raise ValueError('数值范围不可靠，请检查输入')
     return dict(label='教学情景，非新增观测或真实回归',df=df,se=se,alpha=alpha,target=target,
                 observed=base,critical_abs_b=bound,gap=max(0,bound-abs(b)),
