@@ -19,8 +19,8 @@ The [synthetic CSV](examples/paired.csv) contains one missing post-test. The eig
 Clone the repository into your skill directory. Use a new session that can discover the skill.
 
 ```bash
-git clone https://github.com/zihanzhang2006-a11y/project-data-analysis.git ~/.codex/skills/project-data-analysis
-cd ~/.codex/skills/project-data-analysis
+git clone https://github.com/zihanzhang2006-a11y/project-data-analysis.git ~/.agents/skills/project-data-analysis
+cd ~/.agents/skills/project-data-analysis
 ```
 
 > Use $project-data-analysis. I have a survey on service need, use and satisfaction. Which households reported a need but did not use the service? Start with the denominator and skip logic. Ask short multiple-choice questions only where the materials leave a consequential decision open. Give me a plan in English before running anything.
@@ -42,7 +42,7 @@ The demo checks the sample count, mean change, test statistic, interval and p-va
 
 Run `python -m unittest discover -s tests -v` with the Python dependencies installed. The [tests](tests) use synthetic inputs and require no commercial software. See the [native checks](examples/README.md) for a separate Stata or SPSS run.
 
-Version 2.4.1 checks row widths, duplicate headers, report precision and conflicting test results. The Python runner uses exact two-sided permutation p-values for Spearman correlations with 3–8 complete pairs.
+Version 2.5.0 checks row widths, duplicate headers, report precision and conflicting test results. The Python runner uses exact two-sided permutation p-values for Spearman correlations with 3–8 complete pairs.
 
 ## What the skill does
 
@@ -50,8 +50,12 @@ Version 2.4.1 checks row widths, duplicate headers, report precision and conflic
 - Supports local Stata and SPSS through separately configured interfaces. The optional Python runner covers descriptive statistics, paired t tests, Pearson and Spearman correlations and ordinary least squares.
 - Distinguishes process success from statistical evidence. It checks for missing tables, omitted predictors and truncated output, then asks the agent to inspect the estimates.
 - Compares versions of a report at the precision originally published. Records changes in sample, coding, units and model specification.
-- Keeps exploratory comparisons together, with Holm adjustment. A separate, labeled teaching appendix can illustrate hypothetical t-test scenarios. Simulations never count as observed evidence.
+- Verifies original results and reports sensitivity analyses alongside the baseline, including Holm adjustments where applicable. A result above the threshold never triggers a simulation.
 - Creates a structured project directory with a decision log, variable definitions, reproducible syntax, output, reporting templates and an integrity manifest.
+
+### Optional teaching mode
+
+Only an explicit request starts a [synthetic lesson](references/automatic.md). The lesson uses fixed, fictional paired differences. It accepts no study data, model summaries or target p-values. Teaching files stay separate from research reports.
 
 Read the [setup guide](docs/setup.md) before running native syntax. The workflow is agent-guided. Native integration was exercised on macOS with Stata MP 19 and SPSS Statistics 27. Validate other platforms locally. Keep identifiable data and raw logs out of public issues. Your agent may pass context to a model provider according to your configuration.
 

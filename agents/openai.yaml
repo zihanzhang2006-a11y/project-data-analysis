@@ -1,4 +1,4 @@
 interface:
-  display_name: "项目数据分析助手 V2.4.1"
-  short_description: "从项目主题和原始数据判断分析方法，调用本机统计软件并核验结果"
+  display_name: "项目数据分析助手 V2.5.0"
+  short_description: "从研究问题选择方法，调用本机统计软件，复核原始结果与敏感性分析"
   default_prompt: "请用 $project-data-analysis 阅读项目材料和数据，有疑点时用选择题确认，先预诊断再选方法，运行分析并交付结果。"

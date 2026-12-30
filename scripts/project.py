@@ -67,7 +67,7 @@ if __name__=='__main__':
             raise SystemExit(str(exc))
         if cmd.action=='seal':
             with index.open('x',encoding='utf8') as f:
-                json.dump(dict(skill='2.4.1',sha256=files),f,ensure_ascii=False,indent=2)
+                json.dump(dict(skill='2.5.0',sha256=files),f,ensure_ascii=False,indent=2)
         else:
             changed=old.keys() ^ files.keys()
             changed.update(k for k in old.keys() & files.keys() if old[k]!=files[k])

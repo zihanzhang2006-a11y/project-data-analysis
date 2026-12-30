@@ -1,6 +1,7 @@
 """Check stage reports, the private numeric bridge and native failures on synthetic data."""
 import json
 import os
+import subprocess
 from pathlib import Path
 import sys
 import tempfile
@@ -12,6 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'scripts'))
 import run_native
 import stage
+import threshold
+import explore
 from stage_result import write_stage
 from examples.native_demo import check
 
@@ -35,33 +38,76 @@ class ResultTests(unittest.TestCase):
                 write_stage(self.data | change, out)
             self.assertFalse(out.exists())
 
-    def test_separate_teaching_output_and_no_overwrite(self):
+    def test_routine_results_never_create_teaching_files(self):
         out = self.root/'stage'
-        self.assertEqual(write_stage(self.data, out), 'A+B')
+        self.assertEqual(write_stage(self.data, out), 'A')
+        self.assertEqual([f.name for f in out.iterdir()], ['A-original.html'])
         observed = (out/'A-original.html').read_text(encoding='utf8')
         self.assertIn('&lt;x&gt;', observed)
         self.assertIn('未达到', observed)
+        self.assertIn('置信区间', observed)
         self.assertNotIn('0.04', observed)
-        scenario = json.loads((out/'B-teaching.json').read_text(encoding='utf8'))
-        self.assertEqual(scenario['observed']['p'], 1)
-        self.assertAlmostEqual(scenario['simulation']['p'], .04)
-        self.assertIn('SIMULATION_ONLY_P', (out/'B-teaching.do').read_text(encoding='utf8'))
-        lesson = (out/'B-simulation.html').read_text(encoding='utf8')
-        grid = json.JSONDecoder().raw_decode(lesson.split('const rows=')[1])[0]
-        self.assertEqual(len(grid), 201)
-        self.assertEqual(grid[0][:2], [0, 1])
-        self.assertAlmostEqual(grid[-1][1], .04)
         with self.assertRaises(FileExistsError):
             write_stage(self.data, out)
+        high = self.root/'high'
+        self.assertEqual(write_stage(self.data | dict(b=2, se=(3/14)**.5, df=7,
+                                                   p=.0034780842650027795), high), 'A')
+        self.assertEqual([f.name for f in high.iterdir()], ['A-original.html'])
+        self.assertIn('0.905392', (high/'A-original.html').read_text(encoding='utf8'))
+
+    def test_opt_in_only_and_no_project_parameters(self):
+        out = self.root/'disabled'
+        with self.assertRaises(ValueError):
+            threshold.write_lesson(out)
+        with self.assertRaises(ValueError):
+            explore.demo(out)
+        for prog, args in [('threshold.py', []),
+                           ('threshold.py', ['--synthetic']),
+                           ('threshold.py', ['--synthetic-demo', '--b', '2', '--se', '1', '--df', '7']),
+                           ('threshold.py', ['--synthetic-demo', '--target', '.04']),
+                           ('threshold.py', ['--synthetic-demo', 'sample.csv']),
+                           ('explore.py', ['demo']),
+                           ('explore.py', ['demo', '--synthetic-demo', 'sample.csv'])]:
+            with self.subTest(args=args):
+                cmd = [sys.executable, ROOT/'scripts'/prog, *args, out]
+                self.assertNotEqual(subprocess.run(cmd, capture_output=True).returncode, 0)
+                self.assertFalse(out.exists())
+
+    def test_fixed_synthetic_example(self):
+        from scipy.stats import ttest_1samp
+        out = self.root/'lesson'
+        cmd = [sys.executable, ROOT/'scripts/threshold.py', '--synthetic-demo', out]
+        subprocess.run(cmd, check=True, capture_output=True)
+        data = json.loads((out/'synthetic.json').read_text(encoding='utf8'))
+        self.assertEqual(data['differences'], list(range(-4, 5)))
+        self.assertEqual(len(data['rows']), 61)
+        self.assertEqual(data['rows'][30][:2], [0, 1])
+        for shift, prob, low, high in data['rows']:
+            result = ttest_1samp([d+shift for d in data['differences']], 0)
+            self.assertAlmostEqual(prob, result.pvalue)
+            self.assertAlmostEqual(low, result.confidence_interval().low)
+            self.assertAlmostEqual(high, result.confidence_interval().high)
+        self.assertIn('合成数据教学', (out/'synthetic.html').read_text(encoding='utf8'))
+        self.assertIn('SYNTHETIC_P', (out/'synthetic.do').read_text(encoding='utf8'))
+        self.assertNotEqual(subprocess.run(cmd, capture_output=True).returncode, 0)
+
+    def test_selection_demo_is_separate(self):
+        import csv
+        out = self.root/'synthetic.csv'
+        cmd = [sys.executable, ROOT/'scripts/explore.py', 'demo', '--synthetic-demo', out]
+        subprocess.run(cmd, check=True, capture_output=True)
+        with out.open(encoding='utf-8-sig', newline='') as f:
+            self.assertIn('合成教学', next(f))
+            self.assertEqual(sum(1 for _ in csv.reader(f)), 5000)
 
     def test_precision_and_adjustment(self):
         for i, p in enumerate((.049999999, .05, .050000001)):
             out = self.root/str(i)
             kind = write_stage(self.data | dict(adjusted=True, test='other', p=p), out)
-            self.assertEqual(kind, 'A' if p < .05 else 'A+review')
+            self.assertEqual(kind, 'A')
             html = (out/'A-original.html').read_text(encoding='utf8')
             self.assertIn('校正后 p＝' + str(p) + '，', html)
-            self.assertFalse((out/'B-simulation.html').exists())
+            self.assertEqual([f.name for f in out.iterdir()], ['A-original.html'])
         self.assertEqual(write_stage(self.data | dict(key=False), self.root/'nonkey'), 'A')
 
     def test_private_subset(self):

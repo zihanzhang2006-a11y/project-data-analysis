@@ -4,23 +4,29 @@
 
 ## 1　安装到 Codex / Install the skill
 
-克隆后确认目录内直接包含 SKILL.md。自定义 CODEX_HOME 时使用它下面的 skills 目录。下载 ZIP 后手工安装也可以，解压并将目录改名为 project-data-analysis。不要把项目问卷放在技能目录内。
+克隆后确认目录内直接包含 SKILL.md。按 [Codex 官方说明](https://developers.openai.com/codex/skills/) 使用用户级目录 `~/.agents/skills`。下载 ZIP 后手工安装也可以，解压并将目录改名为 project-data-analysis。不要把项目问卷放在技能目录内。
 
 macOS / Linux
 
 ```bash
-git clone https://github.com/zihanzhang2006-a11y/project-data-analysis.git ~/.codex/skills/project-data-analysis
-cd ~/.codex/skills/project-data-analysis
+git clone https://github.com/zihanzhang2006-a11y/project-data-analysis.git ~/.agents/skills/project-data-analysis
+cd ~/.agents/skills/project-data-analysis
 ```
 
 Windows PowerShell
 
 ```powershell
-git clone https://github.com/zihanzhang2006-a11y/project-data-analysis.git "$HOME\.codex\skills\project-data-analysis"
-Set-Location "$HOME\.codex\skills\project-data-analysis"
+git clone https://github.com/zihanzhang2006-a11y/project-data-analysis.git "$HOME\.agents\skills\project-data-analysis"
+Set-Location "$HOME\.agents\skills\project-data-analysis"
 ```
 
-Open a session that can discover the skill. Try the planning prompt in the [English guide](../README.en.md). For a custom CODEX_HOME, use its skills directory. A ZIP install should place SKILL.md directly inside project-data-analysis.
+Open a session that can discover the skill. Try the planning prompt in the [English guide](../README.en.md). For a user installation, use `$HOME/.agents/skills`. A ZIP install should place SKILL.md directly inside project-data-analysis.
+
+### 从旧目录迁移 / Migration
+
+已安装旧版时先备份原目录和本地修改，备份放在技能搜索目录之外。只迁移 `project-data-analysis` 这一项。若新目录已有同名文件夹，先比较内容，避免覆盖。新版本启用后，将旧版移出搜索目录，避免同时出现两个同名技能。保留原有 MCP 服务配置和 Python 环境。打开新会话，输入 `$project-data-analysis` 验证可用性。
+
+Keep one active copy. Back up custom changes outside the skill search paths before moving the previous installation. MCP configuration and Python environments can stay in place.
 
 ## 2　可选 Python 环境 / Optional Python environment
 

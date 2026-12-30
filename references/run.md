@@ -35,7 +35,7 @@ REGRESSION /STATISTICS COEFF R ANOVA CI(95) /DEPENDENT score /METHOD=ENTER x.
 
 ## Python 备用
 
-只有用户已选择或明确允许 Python、或合成验证时才传 --approved。无此选项脚本不读数据。该开关是操作提醒，不替代真实授权。依赖缺失时按授权在项目虚拟环境安装 python -m pip install -r requirements.txt。纯规划与原生统计执行本身无需 Python 分析包。双侧 t 教学附页用 SciPy 和 NumPy，SAV 转存用 pyreadstat、pandas 和 NumPy。缺少附页依赖时保留已核对的原生结果，标明附页未生成。
+只有用户已选择或明确允许 Python、或合成验证时才传 --approved。无此选项脚本不读数据。该开关是操作提醒，不替代真实授权。依赖缺失时按授权在项目虚拟环境安装 python -m pip install -r requirements.txt。纯规划与原生统计执行本身无需 Python 分析包。原始双侧 t 检验复核与可选合成教学使用 SciPy，零效应演示还用 NumPy，SAV 转存用 pyreadstat、pandas 和 NumPy。缺少复核依赖时保留原生输出并说明尚未复核的项目。用户未选择合成教学时，不运行相关脚本。
 
 ```sh
 python scripts/run_python.py clean.csv work/model.json ols --y score --x x --n 30 --approved

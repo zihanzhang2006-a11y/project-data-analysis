@@ -3,7 +3,7 @@
 <rect width="1120" height="330" rx="22" fill="#0b2531"/>
 <path d="M595 0H1100Q1120 0 1120 20V310Q1120 330 1100 330H595Z" fill="url(#dots)"/>
 <g font-family="Inter,Segoe UI,Arial,sans-serif" fill="#f5f7ec">
-<g fill="#77e6c7" font-size="15" font-weight="bold" letter-spacing="3"><text x="54" y="58">RESEARCH TOOLS   /   v2.4.1</text></g>
+<g fill="#77e6c7" font-size="15" font-weight="bold" letter-spacing="3"><text x="54" y="58">RESEARCH TOOLS   /   v2.5.0</text></g>
 <text x="52" y="142" font-size="64" font-weight="700" letter-spacing="-2">Project Data</text>
 <text x="52" y="208" font-size="64" font-weight="700" letter-spacing="-2">Analysis<tspan fill="#77e6c7">.</tspan></text>
 <text x="55" y="275" font-size="21" fill="#c7dce1">Codex Skill   ·   Stata   /   SPSS   /   Python</text>

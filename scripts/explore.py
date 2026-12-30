@@ -110,7 +110,9 @@ def export(path, header, rows):
         writer.writerows(rows)
 
 
-def demo(dest):
+def demo(dest, *, synthetic_demo=False):
+    if synthetic_demo is not True:
+        raise ValueError('请先明确选择合成数据教学')
     # No user input. One fixed synthetic series per replication, true mean zero.
     import numpy as np
     from scipy.stats import t
@@ -124,7 +126,7 @@ def demo(dest):
     base=pvalue(a,b,40)
     loo=pvalue(a[:,None]-x,b[:,None]-x*x,39)
     low=loo.min(1)
-    export(dest,['模拟轮次','完整样本p','逐一排除后的最小p','逐一排除后的最大p','从不显著变为显著'],
+    export(dest,['合成教学轮次','完整样本p','逐一排除后的最小p','逐一排除后的最大p','仅筛选后低于阈值'],
            ((i+1,base[i],low[i],loo[i].max(),int(base[i]>=.05 and low[i]<.05)) for i in range(len(x))))
     print('5000 次零效应模拟，全样本低于阈值、任一排除后低于阈值、新增跨线的次数',
           int((base<.05).sum()),int((low<.05).sum()),int(((base>=.05)&(low<.05)).sum()))
@@ -148,13 +150,16 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     modes = parser.add_subparsers(dest='mode', required=True)
     for name, args in [('compare', ['plan', 'log', 'output']), ('demo', ['output'])]:
-        sub = modes.add_parser(name)
+        sub = modes.add_parser(name, allow_abbrev=False)
+        if name == 'demo':
+            sub.add_argument('--synthetic-demo', action='store_true', required=True,
+                             help='仅在用户主动选择合成数据教学后使用')
         for arg in args:
             sub.add_argument(arg, type=Path)
     a = parser.parse_args()
     try:
         if a.mode == 'demo':
-            demo(a.output)
+            demo(a.output, synthetic_demo=a.synthetic_demo)
         else:
             import sys
             sys.dont_write_bytecode = True

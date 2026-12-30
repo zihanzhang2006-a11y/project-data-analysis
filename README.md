@@ -46,8 +46,8 @@
 把本仓库安装为名为 `project-data-analysis` 的技能。macOS 或 Linux 用户可以使用下列命令，已有同名目录时先备份。
 
 ```bash
-git clone https://github.com/zihanzhang2006-a11y/project-data-analysis.git ~/.codex/skills/project-data-analysis
-cd ~/.codex/skills/project-data-analysis
+git clone https://github.com/zihanzhang2006-a11y/project-data-analysis.git ~/.agents/skills/project-data-analysis
+cd ~/.agents/skills/project-data-analysis
 ```
 
 在能发现该技能的新对话中，复制下面一段即可体验方案设计。此步无须安装统计软件。
@@ -72,7 +72,7 @@ python examples/demo.py
 
 看到 `PASS — 9 records / 8 pairs / +2.00 points` 就表示示例的样本数、均值差、检验量和区间通过校验。完整对话工作流需要支持该技能的代理。原生 Stata / SPSS 另需安装、授权和执行接口。
 
-### 2.4.1 版新增的检查
+### 数据与结果检查
 
 - **读表前先查列数。** CSV 行宽和表头不一致时指出记录位置。重复表头、空白编号与 Excel 公式错误需要先核实。
 - **复核小样本推断。** Python 在 3–8 对观测的 Spearman 分析中枚举全部排列。只有 3 对且排名完全相同时，双侧 p 为 1/3。
@@ -112,11 +112,15 @@ python examples/demo.py
 
 脚本按需调用。缺少可选子技能时使用仓库内置指南，软件切换需要用户同意。复杂抽样、面板数据、因果推断等需要针对具体设计验证。请先读[执行说明](references/run.md)。
 
-## 关键结果的教学附页
+## 复核原始结果与敏感性分析
 
-在完整工作流中，助手在分析前标记关键检验。遇到未达阈值的关键结果，常规报告保留真实估计。适合的双侧 t 检验还能单独生成交互式假设演示，观察标准误不变时置信区间如何移动。
+**V2.5.0 保留每一项原始结论。** 如果关键结果未达到预设阈值，助手会解释估计值、置信区间和研究设计能支持的判断。需要比较口径时，按计划列出基准结果、替代方案、样本变化和全部比较结果。[查看敏感性分析示例](references/explore.md)
 
-**假设演示不能作为研究证据。** 它只用汇总统计量，不写回问卷。其他检验采用独立复核说明。[查看生成条件与边界](references/automatic.md)
+例如，“服务覆盖率”按全体受访者和按有需求者计算，回答的是两个问题。复核会说明各自分母和适用人群，帮助你判断差异从何而来。
+
+### 按需开启的合成数据教学
+
+只有你主动选择时才开启。可以说“请用合成数据演示双侧 p 值和置信区间的关系”。演示用九个虚构配对差，独立保存，完全不读取研究数据或项目统计结果。常规分析不会触发演示。[查看教学入口与迁移说明](references/automatic.md)
 
 ## 复现、隐私与反馈
 

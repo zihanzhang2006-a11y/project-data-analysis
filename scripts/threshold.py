@@ -1,52 +1,83 @@
-"""Educational two-sided t sensitivity, summary inputs only."""
-import argparse, math, json
+"""Opt-in teaching demonstration with fixed synthetic data. No data inputs."""
+import argparse
+import json
+import math
 from pathlib import Path
-from scipy.stats import t
+from statistics import stdev
 
-def scenario(b,se,df,alpha=.05,target=.04):
-    if not all(math.isfinite(v) for v in [b,se,df,alpha,target]) or se<=0 or df<=0 or not 0<target<alpha<1:
-        raise ValueError('需要有限系数、正标准误和自由度，并满足 0 < 演示目标 < 阈值 < 1')
-    crit=t.isf(alpha/2,df)
-    sign=-1 if b<0 else 1
-    bound=crit*se
-    def row(coef):
-        return dict(b=coef,t=coef/se,p=2*t.sf(abs(coef/se),df),ci=[coef-bound,coef+bound])
-    base=row(b)
-    simulated=sign*se*t.isf(target/2,df) if base['p']>=alpha else b
-    demo=row(simulated)
-    numbers=[bound,simulated,simulated-b,base['t'],demo['t'],*base['ci'],*demo['ci']]
-    if (not all(map(math.isfinite,numbers)) or not 0<base['p']<=1
-            or not 0<demo['p']<alpha or bound<=0):
-        raise ValueError('数值范围不可靠，请检查输入')
-    return dict(label='教学情景，非新增观测或真实回归',df=df,se=se,alpha=alpha,target=target,
-                observed=base,critical_abs_b=bound,gap=max(0,bound-abs(b)),
-                assumed_change=simulated-b,simulation=demo)
+DIFFERENCES = tuple(range(-4, 5))
 
-def stata(s):
-    return f"""* Teaching scenario only. No individual records are used.
-scalar df_lab={s['df']}
-scalar se_lab={s['se']}
-scalar b_lab={s['observed']['b']}
-scalar alpha_lab={s['alpha']}
-scalar target_lab={s['target']}
-scalar orig_lab=2*ttail(df_lab,abs(b_lab/se_lab))
-scalar limit_lab=se_lab*invttail(df_lab,alpha_lab/2)
-scalar sim_lab=cond(orig_lab<alpha_lab,b_lab,cond(b_lab<0,-1,1)*se_lab*invttail(df_lab,target_lab/2))
-display "OBSERVED_P " %20.14g orig_lab
-display "CRITICAL_ABS_B " %20.14g limit_lab
-display "SIMULATION_ONLY_B " %20.14g sim_lab
-display "SIMULATION_ONLY_P " %20.14g 2*ttail(df_lab,abs(sim_lab/se_lab))
-"""
-if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__)
-    for k in ('b','se','df'):
-        p.add_argument('--'+k,type=float,required=True)
-    p.add_argument('--alpha',type=float,default=.05)
-    p.add_argument('--target',type=float,default=.04)
-    p.add_argument('out',type=Path)
-    a=p.parse_args()
-    s=scenario(a.b,a.se,a.df,a.alpha,a.target)
-    a.out.mkdir(exist_ok=False)
-    (a.out/'teaching.json').write_text(json.dumps(s,ensure_ascii=False,indent=2,allow_nan=False),encoding='utf8')
-    (a.out/'teaching.do').write_text(stata(s),encoding='utf8')
-    print('原始 p',s['observed']['p'],'教学假设 p',s['simulation']['p'])
+
+def lesson():
+    from scipy.stats import t
+    n = len(DIFFERENCES)
+    se = stdev(DIFFERENCES) / math.sqrt(n)
+    half = float(t.isf(.025, n-1)) * se
+    rows = []
+    # Symmetric grid chosen in score units, independent of test outcomes.
+    for i in range(-30, 31):
+        shift = i / 10
+        p = float(2 * t.sf(abs(shift/se), n-1))
+        rows.append([shift, p, shift-half, shift+half])
+    return dict(source='内置合成数据，仅供教学', differences=DIFFERENCES, df=n-1,
+                se=se, columns=['mean_difference', 'two_sided_p', 'lower95', 'upper95'], rows=rows)
+
+
+def render(data):
+    return """<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>合成数据教学 | 配对差与不确定性</title>
+<style>
+body{max-width:700px;margin:5vh auto;padding:0 5%;font:17px/1.7 system-ui;color:#123542}
+header{border-top:5px solid #177267;color:#096e60;font-weight:700;padding-top:12px}
+h1{font-size:1.65em;line-height:1.35}article{background:#edf6f4;border-radius:14px;padding:20px}
+input{width:100%;accent-color:#116b67}output{display:block;font-weight:650;font-variant-numeric:tabular-nums}
+button{color:#135950;border:1px solid #116b67;background:white;border-radius:8px;padding:7px 14px;font:inherit}
+</style><header>合成数据教学 · 与任何研究项目无关</header>
+<h1>当平均差变化时，区间和 p 值怎么变？</h1>
+<p>9 个虚构的配对差从 −4 到 +4 各出现一次，起始均值为 0。滑动时，每个差值加上同一个数，样本量和标准误保持不变。</p>
+<article><label for="shift">统一增减的分数（−3 至 +3 分）</label>
+<input id="shift" type="range" min="0" max="60" step="1" value="30">
+<output id="stats" for="shift" aria-live="polite"></output>
+<p id="ci"></p><button type="button" id="reset">回到均值为零</button></article>
+<p>比较相同幅度的正负变化。方向改变时，双侧 p 值保持相同。95% 置信区间跨过零时，当前样例与平均差为零的假设相容。</p>
+<p>这里用双侧配对 t 检验演示计算关系。每个位置都只代表虚拟数据，不能代替任何项目的实测结果。</p>
+<script>const rows=""" + json.dumps(data['rows'], allow_nan=False) + """;
+const get = id => document.getElementById(id);
+function show(i) {
+  const [delta,p,lo,hi] = rows[i];
+  get('shift').value=i;
+  get('shift').setAttribute('aria-valuetext',delta.toFixed(1)+' 分');
+  get('stats').textContent='平均差 '+delta.toFixed(1)+' 分　双侧 p = '+p.toPrecision(5);
+  get('ci').textContent='95% 置信区间 ['+lo.toFixed(3)+', '+hi.toFixed(3)+']';
+}
+get('shift').oninput=e=>show(Number(e.target.value));
+get('reset').onclick=()=>show(30);
+show(30);
+</script></html>"""
+
+
+def write_lesson(dest, *, synthetic_demo=False):
+    if synthetic_demo is not True:
+        raise ValueError('请先明确选择合成数据教学')
+    data = lesson()
+    commands = ['* Synthetic teaching data only. Fixed paired differences -4 to 4.']
+    for delta in (-3, 0, 3):
+        commands.append(f'display "SYNTHETIC_P {delta} " %20.14g 2*ttail(8, abs({delta})/sqrt(7.5/9))')
+    dest.mkdir(exist_ok=False)
+    (dest/'synthetic.html').write_text(render(data), encoding='utf8')
+    (dest/'synthetic.json').write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False), encoding='utf8')
+    (dest/'synthetic.do').write_text('\n'.join(commands)+'\n', encoding='utf8')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument('--synthetic-demo', action='store_true', required=True,
+                        help='仅在用户主动选择合成数据教学后使用')
+    parser.add_argument('output', type=Path, help='全新的独立教学目录')
+    args = parser.parse_args()
+    try:
+        write_lesson(args.output, synthetic_demo=args.synthetic_demo)
+        print('合成教学示例已生成', args.output/'synthetic.html')
+    except (ValueError, OSError, ImportError, ArithmeticError) as exc:
+        raise SystemExit(f'教学示例未生成。{exc}')
